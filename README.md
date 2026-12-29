@@ -1,0 +1,485 @@
+# Instructions for Assignment 1: Git, GitHub, and “Hello, World!”
+
+If you don’t have any experience with shells / SSH, then it’s strongly
+recommended that you wait until completing lab 1 before doing this
+assignment. But if you want to get a head start anyways, refer to the
+[lecture notes](https://guyera.github.io/cs162/lecture-notes/) on
+“Terminals, Shells, and SSH,” “Basic Bash Commands,” and “Vim.”
+
+## Context
+In this assignment, you will learn how to securely access GitHub from remote
+computers. You will use this to set up your ENGR environment to access
+classroom assignments hosted on GitHub and configure Gradescope to have
+access your repositories so it can download and run your code.
+
+## Create a GitHub and enable password-based login
+
+GitHub is a hosting platform for Git repositories (explained below).
+You'll use it to accept future assignments and labs throughout the term.
+If you don't already have one, create a [GitHub](https://www.github.com)
+account. You do **not** have to include personally identifiable information
+in your GitHub account (e.g., you can use an anonymous account with a personal
+email address if you'd like).
+
+**Important:** The laptops in DEAR 222 have special browser puppeteering tools
+that prevent students from accessing forbidden resources. Some third-party
+sign-in options for GitHub, such as signing in via a Google account, flag
+these puppeteering tools as a security concern and will reject login attempts.
+So, during labs, you should log into
+GitHub directly via a username and password. This requires having a password
+associated with your GitHub account. **If your GitHub account doesn't have a
+password associated with it (because you typically sign in via a third-party
+site), create a password for it now.** You can do this via the "Forgot password"
+option on the GitHub login page.
+
+## Configuring SSH keys to authenticate with GitHub
+
+Git is a version control system (VCS); its purpose is to help track and
+control the version history of a digital project. It’s most commonly
+used to version-control software systems. For example, it can be used to
+share a codebase among teammates; summarize and review changes made
+between two versions of a codebase; revert an entire codebase to a
+previous state; and so on.
+
+Version control is incredibly important in software engineering.
+However, it’s a complicated subject, and we don’t have enough time to
+cover it in great detail, so we’ll only discuss it in a limited form. In
+this class, you’ll just use Git and to 1) download (clone) starter code
+for labs and assignments, and 2) submit (push) your work.
+
+Git organizes files into projects referred to as **repositories**. A Git
+repository is basically just a folder that contains one or more files
+whose changes are being tracked by Git. There are two main ways to
+create a Git repository:
+
+1.  Download an existing Git repository from a remote Git repository
+    hosting platform like GitHub (e.g., via `git clone`)
+
+2.  Initialize a brand new Git repository locally (e.g., via `git init`)
+
+You only need to understand the first method for this course.
+Particularly, most assignments and labs come with some starter code in
+the form of a Git repository and hosted on
+GitHub. To complete each assignment and lab, you’ll accept the
+assignment / lab to generate your personal Git
+repository on GitHub; clone (download) that Git repository from GitHub
+into a directory (folder) on the engineering servers within an SSH
+session; use `vim` to complete the starter code that came with the
+repository; push (upload) your changes back to GitHub; and finally submit
+your GitHub repository in Gradescope.
+
+This assignment will teach you how to do these things. To start,
+complete the below steps:
+
+1.  Log into your GitHub account.
+
+2.  In order to download repositories from your GitHub account to the
+    engineering servers (and upload your completed work back to GitHub),
+    you’ll need to be able to authenticate your engineering server user
+    account with GitHub. SSH keys are the most common authentication
+    method for remote Git repository operations. In an SSH session on
+    the engineering servers, generate a pair of SSH keys by executing
+    the following shell command:
+
+    `ssh-keygen -t ed25519`
+
+    Follow the on-screen instructions. When asked where you would like
+    to store your SSH key files, simply press enter to store them in the
+    default location (it’s possible to store them elsewhere, but that’s
+    complicated and requires extra configuration). It will also ask you
+    for an SSH passphrase. This is the password that you’ll type in
+    whenever you want to use your SSH keys to authenticate with GitHub.
+    Don’t forget it. If you forget it at any point, you’ll need to redo
+    all the steps in this assignment to generate and configure a new
+    pair of keys.
+
+3.  Use `cd` to navigate to your home directory on the ENGR servers if
+    you’re not already there.
+
+4.  Type `cd .ssh` and press enter. This will navigate you into the
+    (hidden) `.ssh` directory, which resides within your home directory.
+
+5.  Type `ls`. You should see the two SSH key files that you just
+    generated. They should be named `id_ed25519` and `id_ed25519.pub`.
+
+    (The former is the private key, and the latter is the public key.
+    The private key is used to generate cryptographic signatures, and
+    the public key is used to verify signatures generated by the private
+    key. The goal of the next few steps is to upload the public key into
+    your GitHub account so that it can verify “login” (identity
+    authentication) attempts that use the private key, allowing you to
+    download and upload Git repositories associated with your GitHub
+    account from within an SSH session on the ENGR servers).
+
+6.  Type `clear` and press enter. Then type `cat id_ed25519.pub` and
+    press enter again. This will print the contents of your public key
+    file to the terminal. Copy the <ins>entire</ins> printed contents to
+    your clipboard (do not copy the “`cat id_ed25519.pub`” command
+    string itself; just copy everything that was printed below it). It
+    should start with “`ssh-ed25519`” and end with your current SSH
+    connection string. Remember: you can usually copy terminal text to
+    the clipboard by highlighting it and pressing `Ctrl+Shift+C`.
+
+    For example, mine looks like this:
+
+    ![public key example](res/public-key.png)
+
+7.  Go back to your browser where you’re logged into your GitHub
+    account. Click on your profile icon in the topright corner. Click
+    “Settings.”
+
+    ![Settings button](res/settings-button.png)
+
+8.  On the left, click “SSH and GPG keys”.
+
+    ![SSH and GPG keys link](res/ssh-and-gpg-keys-link.png)
+
+9. Click “New SSH key.”
+
+    ![New SSH Key link](res/new-ssh-key.png)
+
+10. Give the SSH key a title (e.g., "ENGR servers user account"). Leave
+    the key type as “Authentication Key”. In the "Key" field, paste the
+    public key contents that you copied in the previous step. For
+    example, mine looks like this:
+
+    ![Add new SSH key](res/ssh-key-content.png)
+
+11. Click “Add SSH key”.
+
+    ![Add SSH key button](res/add-ssh-key-button.png)
+
+12. Now that your GitHub account has a copy of your public key, it can
+    verify signatures generated by your private key on the ENGR servers.
+    Whenever you use `git` commands in an SSH session on the ENGR
+    servers, it will sign its messages using the private key
+    (`~/.ssh/id_ed25519`) by default. In other words, you should
+    now be able to use `git` commands on the ENGR servers to "log in" to
+    your GitHub account and upload / download repositories.
+
+    Let’s test that your SSH keys are set up correctly. In your terminal
+    connected to the ENGR servers, run the following command:
+
+        ssh -T git@github.com
+
+    It should print a message about successfully connecting but not
+    being provided shell access. For me, it looks like this:
+
+        Hi guyera! You've successfully authenticated, but GitHub does not
+        provide shell access.
+
+    If it prints an error message instead, then you likely made a
+    mistake in one of the previous steps, and you’ll have to redo them.
+    In such a case, before redoing the steps, I recommend checking your
+    `.ssh` directory to see if it has any other SSH keys in it. If you
+    have several pairs of SSH keys (e.g., because you already had some
+    before you started this assignment), it’s possible that the SSH
+    client is using the wrong ones. In that case, a foolproof solution
+    would be to delete all the SSH keys (e.g., via the `rm` command)
+    before redoing the above steps.
+
+## Configuring Git on the ENGR servers
+
+Git is installed on the ENGR servers, but it requires a small amount of
+configuration. If you haven’t already configured Git on the ENGR
+servers, then complete the following steps:
+
+1.  Execute the following command:
+
+    ```
+    git config --global user.name "<INSERT NAME HERE>"
+    ```
+
+    Replace `<INSERT NAME HERE>` with your name (but keep the quotation
+    marks). For example:
+
+    ```
+    git config --global user.name "Alexander Guyer"
+    ``` 
+
+2.  Execute the following command:
+
+    ```
+    git config --global user.email "<INSERT EMAIL ADDRESS HERE>"
+    ```
+
+    Replace `<INSERT EMAIL ADDRESS HERE>` with the email address
+    associated with your GitHub account (again, keep the quotation
+    marks). For example:
+
+    ```
+    git config --global user.email "guyera@oregonstate.edu"
+    ```
+
+## Cloning an assignment repository
+
+Now that you can authenticate with GitHub from the ENGR servers and Git
+is properly configured, you can use `git` shell commands to download
+starter code for assignments and labs. Complete the following steps:
+
+1.  The Canvas page for this assignment provides a link to accept the
+    assignment.
+    Click that link and wait for the workflow to complete. It may take a
+    few seconds.
+
+2.  You should automatically be redirected to a page on GitHub to accept
+    an invite for your assignment repository. Accept the invite, then you'll
+    be redirected to the main page of your
+    GitHub repository. It'll look
+    similar to this repository page, but without all the assignment
+    instructions.
+
+    > [!NOTE]
+      You have write access to this new repository. However,
+      it's nested
+      within our class’s GitHub Organization, meaning that the TAs and
+      instructor have access to it as well. Other students do not have
+      access to it.
+
+3.  On your assignment repository page, you should see a green button that
+    says “`<> Code`”. Click that button.
+
+    ![github code button](res/code-button.png)
+
+4.  Select the “SSH” tab in the small popup window (it might already be
+    selected).
+
+    ![github clone](res/ssh-tab.png)
+
+5.  Click the copy icon to the right of the SSH URL to copy the
+    repository’s SSH URL to your system’s clipboard (the icon looks like
+    a pair of squares overlaid on top of one another).
+
+    ![GitHub copy icon](res/copy-icon.png)
+
+6.  In your terminal connected to the ENGR servers, type `cd` and press
+    enter to navigate to your home directory. From there, use tools like
+    `ls` and `cd` to navigate to the directory in which you’d like to
+    store your assignment work for this class (e.g.,
+    `cs-162/assignments`). Remember: you can create new directories with
+    the `mkdir` shell command.
+
+7.  Run the following shell command:
+
+    ```
+    git clone PASTE_SSH_URL_HERE
+    ```
+
+    Replace `PASTE_SSH_URL_HERE` with the SSH URL that you copied to
+    your clipboard a moment ago. Remember: You can usually paste into
+    your terminal via `Ctrl+Shift+V`.
+
+8.  Running the above command should have downloaded a copy of (i.e.,
+    “cloned”) your Git repository into a new directory on the ENGR
+    servers. Type `ls` and press enter. You should now see that newly
+    generated assignment directory.
+
+9.  Navigate into your cloned assignment directory using `cd`.
+
+10. Type `git status` and press enter. This command can be executed from
+    within any directory that represents a Git repository, such as those
+    generated by downloading a remote repository via `git clone` (as is
+    the case with this directory).
+
+    You should be presented with a bit of information about the Git
+    repository. If you instead see an error (e.g.,
+    “`fatal: not a git repository`”), then you likely made a mistake in
+    one of the previous steps, and you’ll have to redo them. But as a
+    first step, I recommend running `pwd` to check what directory you're
+    currently in; it could just be that you're not inside your assignment
+    directory.
+
+## Uploading changes to GitHub
+
+Complete the following steps:
+
+1.  The purpose of a VCS like Git is to track changes that are made to a
+    digital project (i.e., a repository). Let’s make some changes to
+    this repository. Use `vim` to open `assignment1.py`, which was
+    included in the repository when you cloned it via `git clone`.
+
+2.  Complete the required action items outlined in the `# TODO` code
+    comments, then save and quit Vim.
+
+3.  Some context: Git does not automatically track all changes made to
+    files in the repository. Rather, you must *tell* Git that you’ve
+    made some changes that you’d like it to track. Git keeps track of
+    changes made to the repository in the form of so-called “commits”,
+    sometimes referred to as “snapshots.” A commit, or snapshot, is
+    essentially a saved copy of the entire repository at a given point
+    in time.
+
+    However, sometimes, you’ll find yourself having modified several
+    files in a repository and only wanting to include *some* of those
+    changes in the next commit. For this reason, creating a new commit
+    in a Git repository requires two separate steps: 1) staging modified
+    files, which tells Git that you’d like to include their changes in
+    the next commit; and 2) creating the commit itself.
+
+4.  First, type `git status` and press enter. It should display
+    `assignment1.py` in red, stating that it’s been modified. This is
+    the real purpose of `git status`—to tell you which files in the
+    repository have been modified, staged, and / or committed.
+
+    ![git status example](res/git-status-modified.png)
+
+5.  Stage `assignment1.py` by running the following command:
+
+    ```
+    git add assignment1.py
+    ```
+
+    > **TIP:**
+    > You can alternatively stage all modified files in the
+    entire repository via a single command: `git add -A`).
+
+6.  Run `git status` again. It should display `assignment1.py` in green
+    now, stating that its modifications are staged to be included in the
+    next commit (if it’s still red / modified rather than green /
+    staged, then you must have made a mistake when staging it in the
+    previous step).
+
+    ![git status example](res/git-status-staged.png)
+
+7.  Create a new commit via `git commit -m "<MESSAGE>"`. Replace
+    `<MESSAGE>` with a brief (e.g., one-sentence) message describing the
+    changes that you made to the staged files. Make sure to keep the
+    quotation marks (but get rid of the angle brackets). For example:
+
+    ```
+    git commit -m "Update assignment1.py to print Hello, World to the terminal"
+    ```
+
+8.  Run `git status` again. It should no longer display
+    `assignment1.py`. That’s because all of its modifications have been
+    committed (files displayed in red have unstaged modifications; files
+    displayed in green have staged modifications; and files that aren’t
+    displayed at all have not been modified since they were last
+    included in a commit).
+
+    ![git status example](res/git-status-committed.png)
+
+9.  At this point, you’ve created a new commit containing your
+    modifications on the ENGR servers. However, GitHub is not yet aware
+    of that commit. When you downloaded the repository via `git clone`,
+    that created a local *copy* of your assignment repository on the
+    ENGR servers. You’ve just created a new commit in that copy of the
+    repository, but you haven’t created any new commits in the other
+    copy of the repository stored on GitHub.
+
+    The last step, then, is to upload your new commit(s) to GitHub. To
+    do this, simply execute `git push`. After a moment, it should say
+    that your commit(s) were successfully pushed (uploaded) to GitHub.
+
+10. Navigate back to your repository’s GitHub page in your browser and
+    refresh the page. If you’ve already exited out, you can navigate
+    back to it in one of a couple ways: a) navigate to github.com
+    $\rightarrow$ profile icon in the topright corner $\rightarrow$ Your
+    Organizations $\rightarrow$ click on our class’s organization
+    $\rightarrow$ click on “Repositories” $\rightarrow$ find your
+    assignment 1 repository and click on it; or b) click the link in
+    this assignment’s Canvas page to re-accept the assignment (just like
+    you did earlier) and wait for it to redirect you back to your repository.
+
+11. Click on `assignment1.py` in your GitHub repository to view its
+    contents.
+
+    ![assignment1.py link](res/assignment1py.png)
+
+    The changes that you made to the file via `vim` earlier should be
+    reflected in what you see on GitHub. If not, then you must have made
+    a mistake in the one of the previous steps.
+
+## Gradescope
+
+The final step is to submit your GitHub repository to Gradescope. 
+
+1. Access Gradescope from the Canvas assignment page. You should be able
+   to do this by clicking the button that says "Load assignment in a
+   new window". If you don't see that button, click "Gradescope"
+   on the Canvas side bar.
+
+2. Click on Assignment 1 in Gradescope if you aren't already there.
+
+3. Click on the "Upload Submission" button.
+
+4. Since this is the first GitHub repository you've ever uploaded
+   to this course's Gradescope site, you'll need to give Gradescope
+   permissions to access your GitHub repositories. You should see a
+   "Connect to GitHub" button. Click the button.
+
+   ![Submit Assignment dialog](res/submit-assignment.png)
+
+5. You will be taken to an Authorization page, which asks for permission
+   to access your account. If you are part of multiple organizations,
+   it will show them all. In general it is wise to restrict permissions
+   as much as you can; you only need to give it permissions for our class's
+   organization. Here's a screenshot from a past term:
+
+   ![GitHub authorize Gradescope page](res/authorize-gradescope-page.png)
+
+6. You should be directed back to Gradescope. Now when you upload a
+   submission, you should see a list of repositories to select.
+   Be sure to choose the correct repository for the assignment,
+   or the tests won't pass, and you'll get a terrible grade (note:
+   your repository name will be different than the one in the below
+   screenshot).
+
+   ![Gradescope select repositories](res/select-repository.png)
+
+7. "Branching" is an advanced feature in Git to allow multiple
+   features to be built without affecting each other. We won't use
+   this in CS-162, so select the `main` branch.
+
+8. Click the "Upload" button and wait for the autograder to complete.
+   It will download code from your repository and try running some
+   automated tests; you will also receive an email when your
+   assignment is submitted. While the autograder running, you
+   will see a message that looks like:
+
+   ![Autograder not finished](res/autograder-not-finished.png)
+
+9. If everything went well, you should eventually see test results,
+   and hopefully they all passed:
+
+   ![Tests passed screenshot](res/tests-passed.png)
+
+10. If things didn't go well, you may see some error output and /
+    or test failures. Don't worry---you can make changes to your code
+    and re-submit your work as many times as you need until the deadline.
+    If you make changes to your code, you'll need to stage and commit
+    those changes, push the new commit(s) back to GitHub, and re-submit
+    your repository to Gradescope, as you did in the previous steps.
+
+    Error outputs will display *very* detailed messages,
+    and you aren't expected to understand it all right now. This
+    course will teach you how to interpret these messages to help
+    you debug your code. For example, if your
+    `test_assignment1_prints_hello_world` test failed, it's
+    likely because you haven't changed `assignment1.py` or because
+    you haven't yet pushed your changes to GitHub. Gradescope can
+    only see changes that have been pushed to your repository in GitHub. Check
+    your repository (see the [verifying your work](#verifying-your-work)
+    section) to ensure you uploaded your changes to GitHub. Once you
+    have made your changes and pushed them to GitHub, you can re-upload them
+    to Gradescope and see if it fixes the tests.
+
+    Here's an example of what an error output might look like:
+
+    ![Tests failed screenshot](res/tests-failed.png)
+
+11. Reach out or come to office hours if you are having trouble with anything.
+
+## Rubric
+
+- (10 pts) Assignment repo has been uploaded to Gradescope
+- (20 pts) Executing the assignment1.py script prints "Hello, World!" to the
+    terminal 
+
+## Submitting your work
+
+Once you have completed all the sections correctly and see passing tests
+on Gradescope, there is nothing else you need to do.
+
+# Acknowledgements
+author: Alexander Guyer (<guyera@oregonstate.edu>), CS 162
