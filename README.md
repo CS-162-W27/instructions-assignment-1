@@ -12,7 +12,7 @@ computers. You will use this to set up your ENGR environment to access
 classroom assignments hosted on GitHub and configure Gradescope to have
 access your repositories so it can download and run your code.
 
-## Create a GitHub and enable password-based login
+## Create a GitHub account and enable password-based login
 
 GitHub is a hosting platform for Git repositories (explained below).
 You'll use it to accept future assignments and labs throughout the term.
